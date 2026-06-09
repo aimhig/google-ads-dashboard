@@ -1,0 +1,270 @@
+:root {
+  --text: #111827;
+  --muted: #667085;
+  --bg: #f4f7fb;
+  --panel: #ffffff;
+  --border: #dce5f0;
+  --dark: #151b24;
+  --blue: #2f6fdd;
+  --green: #3c9464;
+  --red: #d92d20;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.utage-header {
+  background: var(--dark);
+  color: #fff;
+}
+
+.utage-header-inner {
+  width: min(1120px, calc(100% - 28px));
+  min-height: 72px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+}
+
+.utage-header h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+}
+
+.utage-header p {
+  margin: 4px 0 0;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.header-button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--dark);
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.utage-shell {
+  width: min(1120px, calc(100% - 28px));
+  margin: 0 auto;
+  padding: 22px 0 48px;
+}
+
+.utage-shell.wide {
+  width: min(1480px, calc(100% - 28px));
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.panel + .panel {
+  margin-top: 16px;
+}
+
+.section-title {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.square-card {
+  min-height: 148px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.square-card:hover {
+  border-color: var(--blue);
+  transform: translateY(-1px);
+}
+
+.card-kicker {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.card-title {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.card-copy {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.card-action {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: var(--blue);
+  color: #fff;
+  padding: 7px 12px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.card-action.secondary {
+  background: var(--dark);
+}
+
+.card-action.disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.status-pill {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+  background: #e8f7ef;
+}
+
+.status-pill.pending {
+  color: #b54708;
+  background: #fff7e8;
+}
+
+.iframe-wrap {
+  height: min(82vh, 860px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.dashboard-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.note-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.note-list li + li {
+  margin-top: 6px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.copy-input {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.copy-input.short {
+  max-width: 460px;
+}
+
+.copy-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.copy-button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--dark);
+  color: #fff;
+  padding: 7px 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.support-text {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .utage-header-inner {
+    display: block;
+    padding: 15px 0;
+  }
+
+  .header-button {
+    margin-top: 12px;
+  }
+
+  .iframe-wrap {
+    height: 76vh;
+  }
+
+  .copy-row {
+    grid-template-columns: 1fr;
+  }
+}

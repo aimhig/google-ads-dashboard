@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LINE登録管理ページ | UTAGE</title>
+  <link rel="stylesheet" href="./utage-common.css">
+  <script defer src="./utage-config.js"></script>
+  <script defer src="./utage-pages.js"></script>
+</head>
+<body>
+  <header class="utage-header">
+    <div class="utage-header-inner">
+      <div>
+        <h1>LINE登録管理ページ</h1>
+        <p>LINE登録、電話、メール、フォーム、その他の実CV入力を管理します。</p>
+      </div>
+      <a class="header-button" href="./index.html">管理ポータルへ</a>
+    </div>
+  </header>
+
+  <main class="utage-shell">
+    <section class="panel">
+      <div class="toolbar">
+        <h2 class="section-title">入力フォーム一覧</h2>
+        <span class="status-pill">日付/キャンペーン別</span>
+      </div>
+      <div class="card-grid" data-line-cards></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">管理者確認</h2>
+      <p class="support-text">入力後の集計は、管理者用ダッシュボードで確認します。</p>
+      <a class="card-action secondary" href="./01_Google広告ダッシュボード.html">ダッシュボードを見る</a>
+    </section>
+  </main>
+</body>
+</html>

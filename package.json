@@ -1,0 +1,11 @@
+{
+  "name": "google-ads-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node --check app.js && node --check submit.js && node --check setup.js && node --check server.mjs && node --check scripts/import-google-ads-csv.mjs",
+    "check": "node --check app.js && node --check submit.js && node --check setup.js && node --check server.mjs && node --check scripts/import-google-ads-csv.mjs",
+    "import:csv": "node scripts/import-google-ads-csv.mjs"
+  }
+}

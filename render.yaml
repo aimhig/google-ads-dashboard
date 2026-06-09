@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: google-ads-dashboard
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: GOOGLE_ADS_API_VERSION
+        value: v24
+      - key: GOOGLE_ADS_CACHE_TTL_MS
+        value: 900000
+      - key: DASHBOARD_USERNAME
+        value: admin
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: GOOGLE_ADS_DEVELOPER_TOKEN
+        sync: false
+      - key: GOOGLE_ADS_CLIENT_ID
+        sync: false
+      - key: GOOGLE_ADS_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_ADS_REFRESH_TOKEN
+        sync: false
+      - key: GOOGLE_ADS_LOGIN_CUSTOMER_ID
+        sync: false
+      - key: GOOGLE_ADS_CUSTOMER_IDS
+        sync: false
+      - key: GOOGLE_ADS_PUSH_KEY
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: MANUAL_FORM_ADMIN_KEY
+        sync: false
+      - key: MANUAL_FORM_KEYS
+        sync: false

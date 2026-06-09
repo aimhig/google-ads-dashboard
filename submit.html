@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>実CV 入力フォーム</title>
+  <link rel="stylesheet" href="./styles.css?v=google-ads-20260604">
+  <script defer src="./submit.js?v=google-ads-20260604"></script>
+</head>
+<body class="submit-page">
+  <header class="page-header">
+    <div class="header-inner">
+      <h1>実CV 入力フォーム</h1>
+      <p class="status-line" id="submitStatus">入力対象を確認中</p>
+    </div>
+  </header>
+
+  <main class="submit-shell">
+    <section class="submit-card" aria-label="実CV入力">
+      <div class="submit-heading">
+        <h2>日別の実CVを登録</h2>
+        <p>LINE登録・電話・メール・お問い合わせフォーム・その他を、日付とキャンペーンごとに入力してください。管理画面では開始日から終了日までの期間で合計されます。</p>
+      </div>
+
+      <div class="submit-form-grid">
+        <label>
+          <span>日付</span>
+          <input id="submitDate" type="date" required>
+        </label>
+        <label>
+          <span>アカウント</span>
+          <select id="submitAccount" required></select>
+        </label>
+        <label class="submit-campaign-field">
+          <span>キャンペーン</span>
+          <select id="submitCampaign" required></select>
+        </label>
+        <label>
+          <span>LINE登録</span>
+          <input id="submitLine" type="number" min="0" step="1" value="0">
+        </label>
+        <label>
+          <span>電話</span>
+          <input id="submitPhone" type="number" min="0" step="1" value="0">
+        </label>
+        <label>
+          <span>メール</span>
+          <input id="submitEmail" type="number" min="0" step="1" value="0">
+        </label>
+        <label>
+          <span>お問い合わせフォーム</span>
+          <input id="submitForm" type="number" min="0" step="1" value="0">
+        </label>
+        <label>
+          <span>その他</span>
+          <input id="submitOther" type="number" min="0" step="1" value="0">
+        </label>
+        <label class="submit-memo-field">
+          <span>メモ</span>
+          <textarea id="submitMemo" rows="3" placeholder="任意"></textarea>
+        </label>
+      </div>
+
+      <div class="submit-actions">
+        <button type="button" class="primary-button" id="submitButton">送信</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

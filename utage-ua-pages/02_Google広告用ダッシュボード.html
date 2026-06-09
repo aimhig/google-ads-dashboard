@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google広告用ダッシュボード | UTAGE</title>
+  <link rel="stylesheet" href="./utage-common.css">
+  <script defer src="./utage-config.js"></script>
+  <script defer src="./utage-pages.js"></script>
+</head>
+<body>
+  <header class="utage-header">
+    <div class="utage-header-inner">
+      <div>
+        <h1>Google広告用ダッシュボード</h1>
+        <p>Google Ads APIから取得した広告実績を中心に確認するページです。</p>
+      </div>
+      <a class="header-button" href="./index.html">管理ポータルへ</a>
+    </div>
+  </header>
+
+  <main class="utage-shell wide">
+    <section class="panel">
+      <div class="toolbar">
+        <h2 class="section-title">Google Ads API 集計</h2>
+        <input class="copy-input short" id="dashboardUrl" data-dashboard-url readonly>
+        <button class="copy-button" type="button" data-copy-target="#dashboardUrl">コピー</button>
+      </div>
+      <div class="iframe-wrap">
+        <iframe class="dashboard-frame" title="Google広告用ダッシュボード" data-dashboard-frame></iframe>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

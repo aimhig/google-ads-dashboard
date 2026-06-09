@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google広告ダッシュボード</title>
+  <script>
+    if (window.location.protocol === "file:") {
+      window.location.replace("http://127.0.0.1:4174/");
+    }
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=google-ads-20260609-sets">
+  <script defer src="./app.js?v=google-ads-20260609-sets"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="header-inner">
+      <h1>Google広告 ダッシュボード</h1>
+      <div class="header-status">
+        <p class="status-line" id="dataStatus">最新データを確認中</p>
+        <a class="ghost-button compact" href="./setup.html">API設定</a>
+        <button type="button" class="primary-button" id="refreshApiBtn">更新</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="filter-panel" aria-label="フィルター">
+      <label>
+        <span>開始日</span>
+        <input id="dateStart" type="date">
+      </label>
+      <label>
+        <span>終了日</span>
+        <input id="dateEnd" type="date">
+      </label>
+      <div class="range-preset-field" id="rangePresetButtons" aria-label="期間を選択">
+        <span>期間</span>
+        <div class="range-preset-buttons">
+          <button type="button" data-range-preset="1d">1日</button>
+          <button type="button" data-range-preset="3d">3日</button>
+          <button type="button" data-range-preset="7d">7日</button>
+          <button type="button" data-range-preset="month">今月</button>
+          <button type="button" data-range-preset="all">全期間</button>
+        </div>
+      </div>
+      <div class="multi-filter-field">
+        <div class="filter-label-row">
+          <span>アカウント</span>
+          <label class="inline-toggle">
+            <input id="activeAccountsOnly" type="checkbox" checked>
+            <span>配信ありのみ</span>
+          </label>
+        </div>
+        <button type="button" class="multi-select-button" id="accountMultiButton">すべて</button>
+        <div class="multi-select-menu" id="accountMultiMenu" hidden></div>
+      </div>
+      <div class="multi-filter-field">
+        <div class="filter-label-row">
+          <span>キャンペーン</span>
+          <label class="inline-toggle">
+            <input id="activeCampaignsOnly" type="checkbox" checked>
+            <span>運用中のみ</span>
+          </label>
+        </div>
+        <button type="button" class="multi-select-button" id="campaignMultiButton">すべて</button>
+        <div class="multi-select-menu" id="campaignMultiMenu" hidden></div>
+      </div>
+      <div class="saved-set-field">
+        <span>固定セット</span>
+        <div class="saved-set-controls">
+          <select id="savedSetSelect" aria-label="固定セット"></select>
+          <button type="button" class="ghost-button compact" id="saveSetBtn">今の選択を保存</button>
+          <button type="button" class="ghost-button compact" id="deleteSetBtn">削除</button>
+        </div>
+      </div>
+      <label>
+        <span>広告グループ</span>
+        <select id="adsetFilter"></select>
+      </label>
+      <label>
+        <span>検索</span>
+        <input id="searchInput" type="search" placeholder="広告グループ・広告名で検索">
+      </label>
+      <div class="filter-actions">
+        <button type="button" class="ghost-button clear-button" id="clearFiltersBtn">クリア</button>
+        <button type="button" class="ghost-button clear-button" id="exportSelectedCsvBtn">選択CSV出力</button>
+      </div>
+    </section>
+
+    <section class="csv-output-panel panel-card" id="csvOutputPanel" hidden>
+      <div class="panel-heading">
+        <h2>選択CSV</h2>
+        <p id="csvOutputFilename">CSV生成済み</p>
+      </div>
+      <textarea id="csvOutputText" readonly></textarea>
+      <div class="csv-output-actions">
+        <button type="button" class="ghost-button compact" id="downloadCsvAgainBtn">CSVダウンロード</button>
+        <button type="button" class="ghost-button compact" id="closeCsvOutputBtn">閉じる</button>
+      </div>
+    </section>
+
+    <section class="performance-overview panel-card" aria-label="パフォーマンスの概要">
+      <div class="panel-heading overview-heading">
+        <h2>パフォーマンスの概要</h2>
+        <p id="performanceScope">選択中</p>
+      </div>
+      <div class="overview-metrics" id="performanceOverviewMetrics"></div>
+      <div class="overview-chart" id="performanceOverviewChart"></div>
+    </section>
+
+    <section class="kpi-grid" id="kpiGrid" aria-label="主要指標"></section>
+
+    <section class="chart-grid" aria-label="グラフ">
+      <article class="panel-card trend-panel">
+        <div class="panel-heading">
+          <h2>日別 推移</h2>
+          <div class="trend-tabs" id="trendMetricButtons"></div>
+        </div>
+        <div class="chart-card" id="trendChart"></div>
+      </article>
+
+      <article class="panel-card campaign-panel">
+        <div class="panel-heading">
+          <h2>キャンペーン別 広告費 Top 10</h2>
+          <p>広告グループ合算</p>
+        </div>
+        <div class="campaign-list" id="campaignPerformance"></div>
+      </article>
+    </section>
+
+    <section class="campaign-compare-section panel-card" aria-label="選択キャンペーン比較">
+      <div class="panel-heading">
+        <h2>選択キャンペーン比較</h2>
+        <p id="campaignCompareScope">キャンペーン別</p>
+      </div>
+      <div class="comparison-table-wrap">
+        <table class="comparison-table" id="campaignComparisonTable"></table>
+      </div>
+    </section>
+
+    <section class="manual-section panel-card" aria-label="手入力CV">
+      <div class="manual-heading">
+        <div>
+          <h2>日別 実CV</h2>
+          <p>Google Ads APIのCVとは別に、LINE登録・電話・メール・お問い合わせフォーム・その他を日付単位で入力できます。</p>
+        </div>
+        <a class="ghost-button compact manual-form-link" href="./utage-ua-pages/03_実CV入力URL一覧.html" target="_blank" rel="noopener">担当者入力URL一覧</a>
+      </div>
+      <div class="manual-summary" id="manualSummary"></div>
+      <div class="manual-editor">
+        <label>
+          <span>日付</span>
+          <input id="manualDateInput" type="date">
+        </label>
+        <label>
+          <span>アカウント</span>
+          <select id="manualAccountInput"></select>
+        </label>
+        <label>
+          <span>キャンペーン</span>
+          <select id="manualCampaignInput"></select>
+        </label>
+        <label>
+          <span>LINE登録</span>
+          <input id="manualLineInput" type="number" min="0" step="1" value="0">
+        </label>
+        <label>
+          <span>電話</span>
+          <input id="manualPhoneInput" type="number" min="0" step="1" value="0">
+        </label>
+        <label>
+          <span>メール</span>
+          <input id="manualEmailInput" type="number" min="0" step="1" value="0">
+        </label>
+        <label>
+          <span>お問い合わせフォーム</span>
+          <input id="manualFormInput" type="number" min="0" step="1" value="0">
+        </label>
+        <label>
+          <span>その他</span>
+          <input id="manualOtherInput" type="number" min="0" step="1" value="0">
+        </label>
+        <label class="manual-memo-field">
+          <span>メモ</span>
+          <input id="manualMemoInput" type="text" placeholder="任意">
+        </label>
+        <button type="button" class="primary-button" id="manualSaveBtn">保存</button>
+      </div>
+      <div class="manual-table-wrap">
+        <table class="manual-table" id="manualTable"></table>
+      </div>
+    </section>
+
+    <section class="detail-section" aria-label="詳細データ">
+      <div class="detail-tabs" id="detailModeButtons">
+        <button type="button" class="detail-tab active" data-detail-mode="adset">キャンペーン/広告グループ</button>
+        <button type="button" class="detail-tab" data-detail-mode="ad">広告単位</button>
+        <button type="button" class="ghost-button compact" id="importCsvBtn">CSV取込</button>
+        <button type="button" class="ghost-button compact" id="exportCsvBtn">CSVエクスポート</button>
+      </div>
+
+      <div class="section-heading table-heading">
+        <h2 id="detailTitle">キャンペーン別 詳細</h2>
+        <p class="result-count" id="summaryCount">0件</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="dataTable"></table>
+      </div>
+      <div class="pagination">
+        <p id="pageInfo">0-0 / 0</p>
+        <button type="button" class="ghost-button compact" id="prevPageBtn">前へ</button>
+        <button type="button" class="ghost-button compact" id="nextPageBtn">次へ</button>
+      </div>
+    </section>
+
+    <div class="hidden-controls" aria-hidden="true">
+      <input id="csvInput" type="file" accept=".csv,text/csv">
+      <select id="monthSelect"></select>
+      <select id="adFilter"></select>
+      <select id="statusFilter"></select>
+      <input id="cpaMaxFilter" type="number">
+      <input id="roasMinFilter" type="number">
+      <select id="pageSizeSelect">
+        <option value="25" selected>25</option>
+      </select>
+      <button type="button" id="resetSampleBtn">サンプルに戻す</button>
+      <p id="campaignCount">0件</p>
+    </div>
+  </main>
+</body>
+</html>

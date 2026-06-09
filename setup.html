@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google Ads API設定</title>
+  <link rel="stylesheet" href="./styles.css?v=google-ads-setup-20260604-script">
+  <script defer src="./setup.js?v=google-ads-setup-20260604-script"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="header-inner">
+      <h1>Google Ads API 設定</h1>
+      <div class="header-status">
+        <p class="status-line" id="setupStatus">設定状態を確認中</p>
+        <a class="ghost-button compact" href="./">ダッシュボードへ</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell setup-shell">
+    <section class="panel-card setup-panel script-panel">
+      <div class="panel-heading">
+        <h2>最短ルート: Google広告スクリプトで受信</h2>
+        <p>Developer Tokenなしで実績を取り込みます</p>
+      </div>
+
+      <div class="setup-note">
+        <label>
+          <span>公開URL</span>
+          <input id="publicBaseUrl" type="url" autocomplete="off" placeholder="https://xxxx.trycloudflare.com">
+        </label>
+        <div class="setup-actions tight-actions">
+          <button type="button" class="primary-button" id="savePublicUrlBtn">公開URLを保存</button>
+          <button type="button" class="ghost-button" id="refreshScriptBtn">スクリプトを再生成</button>
+        </div>
+      </div>
+
+      <div class="setup-note">
+        <p>Google広告からこのURLへデータを送ります。</p>
+        <div class="copy-row">
+          <input class="copy-input" id="pushEndpoint" readonly>
+          <button class="copy-button" type="button" id="copyPushEndpointBtn">コピー</button>
+        </div>
+        <div class="setup-warning" id="scriptWarning" hidden></div>
+      </div>
+
+      <div class="script-copy-layout">
+        <textarea id="scriptCode" class="script-code" readonly spellcheck="false"></textarea>
+        <div class="setup-actions">
+          <button type="button" class="primary-button" id="copyScriptBtn">スクリプト全文をコピー</button>
+        </div>
+      </div>
+
+      <div class="setup-result" id="scriptReceivedStatus"></div>
+    </section>
+
+    <section class="panel-card setup-panel">
+      <div class="panel-heading">
+        <h2>API直結ルート: API情報を保存</h2>
+        <p>値はこの端末の .env に保存されます</p>
+      </div>
+
+      <div class="setup-grid">
+        <label>
+          <span>Developer token</span>
+          <input id="developerToken" type="password" autocomplete="off" placeholder="Google Ads API developer token">
+        </label>
+        <label>
+          <span>OAuth client ID</span>
+          <input id="clientId" type="text" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com">
+        </label>
+        <label>
+          <span>OAuth client secret</span>
+          <input id="clientSecret" type="password" autocomplete="off" placeholder="GOCSPX-...">
+        </label>
+        <label>
+          <span>エイムハイ MCC顧客ID</span>
+          <input id="loginCustomerId" type="text" inputmode="numeric" placeholder="ハイフンなし 10桁">
+        </label>
+        <label>
+          <span>取得対象アカウントID</span>
+          <input id="customerIds" type="text" inputmode="numeric" placeholder="空ならMCC配下を自動取得。指定時はカンマ区切り">
+        </label>
+        <label>
+          <span>API version</span>
+          <input id="apiVersion" type="text" value="v24">
+        </label>
+      </div>
+
+      <div class="setup-actions">
+        <button type="button" class="primary-button" id="saveSettingsBtn">設定を保存</button>
+        <button type="button" class="ghost-button" id="refreshStatusBtn">状態を再確認</button>
+      </div>
+    </section>
+
+    <section class="panel-card setup-panel">
+      <div class="panel-heading">
+        <h2>API直結ルート: Google認証</h2>
+        <p>対象アカウントを見られるGoogleアカウントで許可してください</p>
+      </div>
+
+      <div class="setup-note">
+        <p>Google Cloud OAuthクライアントの承認済みリダイレクトURIに、下記を追加してください。</p>
+        <div class="copy-row">
+          <input class="copy-input" id="redirectUri" readonly>
+          <button class="copy-button" type="button" id="copyRedirectBtn">コピー</button>
+        </div>
+      </div>
+
+      <div class="setup-actions">
+        <button type="button" class="primary-button" id="oauthBtn">Googleで認証してRefresh token発行</button>
+      </div>
+    </section>
+
+    <section class="panel-card setup-panel">
+      <div class="panel-heading">
+        <h2>API直結ルート: 接続テスト</h2>
+        <p>MCC配下または指定アカウントを確認します</p>
+      </div>
+      <div class="setup-actions">
+        <button type="button" class="primary-button" id="testConnectionBtn">接続テスト</button>
+      </div>
+      <div class="setup-result" id="testResult"></div>
+    </section>
+
+    <section class="panel-card setup-panel">
+      <div class="panel-heading">
+        <h2>現在の設定状態</h2>
+      </div>
+      <div class="setup-status-grid" id="statusGrid"></div>
+    </section>
+  </main>
+</body>
+</html>

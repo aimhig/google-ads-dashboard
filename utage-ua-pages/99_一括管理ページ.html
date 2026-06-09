@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>一括管理ページ | Google広告ダッシュボード</title>
+  <link rel="stylesheet" href="./utage-common.css">
+  <script defer src="./utage-config.js"></script>
+  <script defer src="./utage-pages.js"></script>
+</head>
+<body>
+  <header class="utage-header">
+    <div class="utage-header-inner">
+      <div>
+        <h1>一括管理ページ</h1>
+        <p>管理者用ダッシュボード、Google広告用ページ、実CV入力URL、LINE登録管理を1ページにまとめています。</p>
+      </div>
+      <a class="header-button" href="./index.html">通常ポータルへ</a>
+    </div>
+  </header>
+
+  <main class="utage-shell wide">
+    <section class="panel">
+      <div class="toolbar">
+        <h2 class="section-title">管理メニュー</h2>
+        <span class="status-pill">一括管理</span>
+      </div>
+      <div class="card-grid" data-portal-cards></div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <h2 class="section-title">管理者ダッシュボード</h2>
+        <a class="card-action secondary" href="#" target="_blank" rel="noopener" data-dashboard-link>別タブで開く</a>
+      </div>
+      <div class="iframe-wrap">
+        <iframe class="dashboard-frame" title="Google広告ダッシュボード" data-dashboard-frame></iframe>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">担当者入力URL</h2>
+      <div class="card-grid" data-account-cards></div>
+    </section>
+  </main>
+</body>
+</html>

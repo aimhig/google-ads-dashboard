@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>実CV入力URL一覧 | UTAGE</title>
+  <link rel="stylesheet" href="./utage-common.css">
+  <script defer src="./utage-config.js"></script>
+  <script defer src="./utage-pages.js"></script>
+</head>
+<body>
+  <header class="utage-header">
+    <div class="utage-header-inner">
+      <div>
+        <h1>実CV入力URL一覧</h1>
+        <p>担当者にはこの一覧から該当アカウントのURLだけを送ります。</p>
+      </div>
+      <a class="header-button" href="./index.html">管理ポータルへ</a>
+    </div>
+  </header>
+
+  <main class="utage-shell">
+    <section class="panel">
+      <div class="toolbar">
+        <h2 class="section-title">アカウント別フォーム</h2>
+        <span class="status-pill">入力専用</span>
+      </div>
+      <div class="card-grid" data-account-cards></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">運用メモ</h2>
+      <ul class="note-list">
+        <li>各担当者は、自分のアカウントURLから日付・キャンペーンを選び、LINE登録・電話・メール・お問い合わせフォーム・その他を入力します。</li>
+        <li>送信された数字は管理者用ダッシュボードの実CV、総CV、LINEチャートへ反映されます。</li>
+        <li>「未設定」のアカウントはGoogle広告アカウントIDと共有キーを設定してからURLを発行します。</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

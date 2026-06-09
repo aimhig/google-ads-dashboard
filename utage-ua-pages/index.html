@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UTAGE管理ポータル | Google広告ダッシュボード</title>
+  <link rel="stylesheet" href="./utage-common.css">
+  <script defer src="./utage-config.js"></script>
+  <script defer src="./utage-pages.js"></script>
+</head>
+<body>
+  <header class="utage-header">
+    <div class="utage-header-inner">
+      <div>
+        <h1>UTAGE管理ポータル</h1>
+        <p>Google広告ダッシュボードと実CV入力ページをまとめて管理します。</p>
+      </div>
+      <a class="header-button" href="./UTAGE設置手順.md" target="_blank" rel="noopener">設置手順</a>
+    </div>
+  </header>
+
+  <main class="utage-shell">
+    <section class="panel">
+      <div class="toolbar">
+        <h2 class="section-title">ページ一覧</h2>
+        <span class="status-pill">管理用</span>
+      </div>
+      <div class="card-grid" data-portal-cards></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">公開サーバーURL</h2>
+      <div class="copy-row">
+        <input class="copy-input" id="baseUrl" data-base-url readonly>
+        <button class="copy-button" type="button" data-copy-target="#baseUrl">コピー</button>
+      </div>
+      <p class="support-text">サーバー公開後は、`utage-config.js` の `GOOGLE_ADS_DASHBOARD_BASE_URL` を本番URLに変更してください。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">アカウント別 入力URL</h2>
+      <div class="card-grid" data-account-cards></div>
+    </section>
+  </main>
+</body>
+</html>
