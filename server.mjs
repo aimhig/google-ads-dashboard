@@ -35,6 +35,7 @@ const config = {
 const manualFormKeys = parseManualFormKeys(process.env.MANUAL_FORM_KEYS || "");
 const manualAdminKey = process.env.MANUAL_FORM_ADMIN_KEY || "";
 let oauthCache = { accessToken: "", expiresAt: 0 };
+let oauthTokenPromise = null;
 const ENV_FILE = path.join(__dirname, ".env");
 
 const server = createServer(async (req, res) => {
@@ -50,11 +51,11 @@ const server = createServer(async (req, res) => {
     }
 
     if (url.pathname === "/api/google-ads/insights") {
-      return handleInsights(url, res);
+      return await handleInsights(url, res);
     }
 
     if (url.pathname === "/api/google-ads/push") {
-      return handleGoogleAdsPush(req, url, res);
+      return await handleGoogleAdsPush(req, url, res);
     }
 
     if (url.pathname === "/api/setup/status") {
@@ -62,11 +63,11 @@ const server = createServer(async (req, res) => {
     }
 
     if (url.pathname === "/api/setup/script") {
-      return handleSetupScript(req, res);
+      return await handleSetupScript(req, res);
     }
 
     if (url.pathname === "/api/setup/save") {
-      return handleSetupSave(req, res);
+      return await handleSetupSave(req, res);
     }
 
     if (url.pathname === "/api/setup/oauth-url") {
@@ -74,27 +75,27 @@ const server = createServer(async (req, res) => {
     }
 
     if (url.pathname === "/api/setup/test") {
-      return handleSetupTest(res);
+      return await handleSetupTest(res);
     }
 
     if (url.pathname === "/oauth/callback") {
-      return handleOauthCallback(url, req, res);
+      return await handleOauthCallback(url, req, res);
     }
 
     if (url.pathname === "/api/manual-cv") {
-      return handleManualCv(req, url, res);
+      return await handleManualCv(req, url, res);
     }
 
     if (url.pathname === "/api/manual-form/config") {
-      return handleManualFormConfig(url, res);
+      return await handleManualFormConfig(url, res);
     }
 
     if (url.pathname === "/api/manual-form/links") {
-      return handleManualFormLinks(res);
+      return await handleManualFormLinks(res);
     }
 
     if (url.pathname === "/api/admin/seed") {
-      return handleAdminSeed(req, url, res);
+      return await handleAdminSeed(req, url, res);
     }
 
     return serveStatic(url.pathname, res);
@@ -127,6 +128,11 @@ function getDashboardAuthConfig() {
     username: process.env.DASHBOARD_USERNAME || process.env.DASHBOARD_BASIC_AUTH_USERNAME || "admin",
     password: process.env.DASHBOARD_PASSWORD || process.env.DASHBOARD_BASIC_AUTH_PASSWORD || "",
   };
+}
+
+function resetOauthCache() {
+  oauthCache = { accessToken: "", expiresAt: 0 };
+  oauthTokenPromise = null;
 }
 
 function hasValidDashboardAuth(req) {
@@ -245,7 +251,7 @@ async function handleSetupSave(req, res) {
   }
   await updateEnvFile(updates);
   refreshRuntimeConfig();
-  oauthCache = { accessToken: "", expiresAt: 0 };
+  resetOauthCache();
   return sendJson(res, { ok: true, message: "Google Ads API設定を保存しました。", status: buildSetupStatus(req) });
 }
 
@@ -298,7 +304,7 @@ async function handleOauthCallback(url, req, res) {
     }
     await updateEnvFile({ GOOGLE_ADS_REFRESH_TOKEN: tokenPayload.refresh_token });
     refreshRuntimeConfig();
-    oauthCache = { accessToken: "", expiresAt: 0 };
+    resetOauthCache();
     return sendHtml(res, buildSetupResultHtml("Google認証が完了しました", "refresh tokenを.envへ保存しました。接続テストへ進んでください。", true));
   } catch (error) {
     return sendHtml(res, buildSetupResultHtml("Google認証に失敗しました", error.message, false), 500);
@@ -370,21 +376,43 @@ async function handleInsights(url, res) {
     if (cached) return sendJson(res, cached);
   }
 
-  let accountPayloads;
-  try {
-    accountPayloads = await Promise.all(
-      accounts.map(async (account) => {
-        const rawRows = await fetchGoogleAdsRows(since, until, account.id);
-        return rawRows.map((row) => normalizeGoogleAdsInsight(row, account));
-      }),
-    );
-  } catch (error) {
+  const accountResults = await Promise.allSettled(
+    accounts.map(async (account) => {
+      const rawRows = await fetchGoogleAdsRows(since, until, account.id);
+      return {
+        account,
+        rows: rawRows.map((row) => normalizeGoogleAdsInsight(row, account)),
+      };
+    }),
+  );
+  const accountPayloads = accountResults
+    .filter((result) => result.status === "fulfilled")
+    .map((result) => result.value);
+  const accountErrors = accountResults
+    .map((result, index) => ({ result, account: accounts[index] }))
+    .filter((item) => item.result.status === "rejected")
+    .map(({ result, account }) => ({
+      accountId: account.id,
+      accountName: account.name,
+      message: getPublicGoogleAdsErrorMessage(result.reason),
+    }));
+
+  if (!accountPayloads.length && accountErrors.length) {
+    const error = new Error(accountErrors[0].message);
     const seedPayload = await buildSeedInsightsPayload(since, until, accountParam, error);
     if (seedPayload) return sendJson(res, seedPayload);
-    throw error;
+    return sendJson(
+      res,
+      {
+        error: "google_ads_api_error",
+        message: getPublicGoogleAdsErrorMessage(error),
+        failedAccounts: accountErrors,
+      },
+      502,
+    );
   }
 
-  const rows = accountPayloads.flat();
+  const rows = accountPayloads.flatMap((payload) => payload.rows);
   const payload = {
     source: "google-ads-api",
     fetchedAt: new Date().toISOString(),
@@ -392,6 +420,7 @@ async function handleInsights(url, res) {
     until,
     accounts,
     rows,
+    warnings: accountErrors,
   };
 
   await writeCache(cacheKey, payload);
@@ -781,6 +810,15 @@ async function getAccessToken() {
   if (oauthCache.accessToken && oauthCache.expiresAt > Date.now() + 60_000) {
     return oauthCache.accessToken;
   }
+  if (oauthTokenPromise) return oauthTokenPromise;
+
+  oauthTokenPromise = refreshAccessToken().finally(() => {
+    oauthTokenPromise = null;
+  });
+  return oauthTokenPromise;
+}
+
+async function refreshAccessToken() {
   const body = new URLSearchParams({
     client_id: config.clientId,
     client_secret: config.clientSecret,
@@ -794,13 +832,37 @@ async function getAccessToken() {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || !payload.access_token) {
-    throw new Error(payload.error_description || payload.error || `OAuth token error ${response.status}`);
+    throw new Error(getPublicOAuthErrorMessage(payload, response.status));
   }
   oauthCache = {
     accessToken: payload.access_token,
     expiresAt: Date.now() + (Number(payload.expires_in) || 3600) * 1000,
   };
   return oauthCache.accessToken;
+}
+
+function getPublicOAuthErrorMessage(payload = {}, status = 0) {
+  const rawMessage = cleanText(payload.error_description || payload.error || `OAuth token error ${status}`);
+  if (/invalid_grant/i.test(rawMessage)) {
+    return "Google認証の有効期限が切れている可能性があります。setup.html からAMHiのGoogleアカウントで再認証してください。";
+  }
+  if (/invalid_client/i.test(rawMessage)) {
+    return "Google OAuthのクライアントIDまたはシークレットを確認してください。";
+  }
+  if (/Bad Request/i.test(rawMessage)) {
+    return "Google OAuthトークンを更新できませんでした。AMHiのGoogleアカウントで再認証してください。";
+  }
+  return rawMessage || "Google OAuthトークンを更新できませんでした。";
+}
+
+function getPublicGoogleAdsErrorMessage(error) {
+  const message = cleanText(error?.message || String(error || ""));
+  if (!message) return "Google Ads APIの取得に失敗しました。";
+  if (/OAuth|トークン|認証|Bad Request/i.test(message)) return message;
+  if (/permission|denied|access|forbidden/i.test(message)) {
+    return "このGoogle広告アカウントへの権限がありません。MCCまたは顧客IDの権限を確認してください。";
+  }
+  return message;
 }
 
 async function exchangeAuthCodeForToken(code, redirectUri) {
