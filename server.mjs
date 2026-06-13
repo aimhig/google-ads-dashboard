@@ -50,6 +50,10 @@ const server = createServer(async (req, res) => {
       return sendJson(res, await buildPublicConfig());
     }
 
+    if (url.pathname === "/api/google-ads/health") {
+      return await handleGoogleAdsHealth(req, url, res);
+    }
+
     if (url.pathname === "/api/google-ads/insights") {
       return await handleInsights(url, res);
     }
@@ -113,6 +117,7 @@ function requiresDashboardAuth(req, url) {
   if (!getDashboardAuthConfig().password) return false;
 
   const pathname = url.pathname;
+  if (pathname === "/api/google-ads/health") return false;
   if (pathname === "/api/google-ads/push") return false;
   if (pathname === "/api/admin/seed") return false;
   if (pathname === "/api/manual-form/config") return false;
@@ -425,6 +430,86 @@ async function handleInsights(url, res) {
 
   await writeCache(cacheKey, payload);
   return sendJson(res, payload);
+}
+
+async function handleGoogleAdsHealth(req, url, res) {
+  if (req.method !== "GET") {
+    return sendJson(res, { error: "method_not_allowed", message: "GETのみ対応しています。" }, 405);
+  }
+
+  refreshRuntimeConfig();
+  const submittedKey = cleanText(url.searchParams.get("key") || req.headers["x-push-key"] || "");
+  if (!config.pushKey || submittedKey !== config.pushKey) {
+    return sendJson(res, { ok: false, error: "forbidden", message: "接続確認キーが一致しません。" }, 403);
+  }
+
+  const missing = getMissingConfig();
+  if (missing.length) {
+    return sendJson(res, { ok: false, error: "missing_config", message: `未設定: ${missing.join(", ")}`, missing }, 503);
+  }
+
+  const today = new Date();
+  const defaultUntil = today.toISOString().slice(0, 10);
+  const defaultSinceDate = new Date(today);
+  defaultSinceDate.setDate(defaultSinceDate.getDate() - 7);
+  const defaultSince = defaultSinceDate.toISOString().slice(0, 10);
+  const since = isIsoDate(url.searchParams.get("since")) ? url.searchParams.get("since") : defaultSince;
+  const until = isIsoDate(url.searchParams.get("until")) ? url.searchParams.get("until") : defaultUntil;
+
+  try {
+    await getAccessToken();
+    const accounts = await resolveAdAccounts("all");
+    const probeAccounts = accounts.slice(0, 3);
+    const probeResults = await Promise.allSettled(
+      probeAccounts.map(async (account) => ({
+        account,
+        rows: await fetchGoogleAdsRows(since, until, account.id),
+      })),
+    );
+    const successfulProbes = probeResults.filter((result) => result.status === "fulfilled").map((result) => result.value);
+    const failedProbes = probeResults
+      .map((result, index) => ({ result, account: probeAccounts[index] }))
+      .filter((item) => item.result.status === "rejected")
+      .map(({ result, account }) => ({
+        accountId: maskCustomerId(account?.id || ""),
+        accountName: account?.name || "",
+        message: getPublicGoogleAdsErrorMessage(result.reason),
+      }));
+
+    if (probeAccounts.length && !successfulProbes.length) {
+      const firstError = failedProbes[0]?.message || "Google Ads APIの疎通確認に失敗しました。";
+      return sendJson(res, { ok: false, error: "google_ads_probe_failed", message: firstError, failedProbes }, 502);
+    }
+
+    return sendJson(res, {
+      ok: true,
+      source: "google-ads-api",
+      checkedAt: new Date().toISOString(),
+      since,
+      until,
+      accountsCount: accounts.length,
+      accounts: accounts.slice(0, 12).map((account) => ({
+        id: maskCustomerId(account.id),
+        name: account.name,
+        status: account.status || "",
+      })),
+      probe: {
+        checkedAccounts: probeAccounts.length,
+        rows: successfulProbes.reduce((sum, item) => sum + item.rows.length, 0),
+        warnings: failedProbes,
+      },
+    });
+  } catch (error) {
+    return sendJson(
+      res,
+      {
+        ok: false,
+        error: "google_ads_health_failed",
+        message: getPublicGoogleAdsErrorMessage(error),
+      },
+      502,
+    );
+  }
 }
 
 async function handleGoogleAdsPush(req, url, res) {
