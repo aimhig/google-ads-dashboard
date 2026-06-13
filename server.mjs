@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { readFile, mkdir, writeFile, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -19,6 +19,8 @@ const MANUAL_CV_FILE = path.join(DATA_DIR, "manual-cv.json");
 const RUNTIME_SEED_DATA_FILE = process.env.GOOGLE_ADS_RUNTIME_SEED_DATA_FILE || path.join(DATA_DIR, "google-ads-cache.json");
 const SEED_DATA_FILE = process.env.GOOGLE_ADS_SEED_DATA_FILE || path.join(__dirname, "seed", "google-ads-cache.json");
 const RENDER_SECRET_SEED_DATA_FILE = process.env.GOOGLE_ADS_SEED_SECRET_FILE || "/etc/secrets/google-ads-cache.json";
+const DASHBOARD_SESSION_COOKIE = "gads_dashboard_session";
+const DASHBOARD_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 90;
 
 const config = {
   developerToken: process.env.GOOGLE_ADS_DEVELOPER_TOKEN || "",
@@ -42,8 +44,12 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
-    if (requiresDashboardAuth(req, url) && !hasValidDashboardAuth(req)) {
-      return sendAuthChallenge(res);
+    if (requiresDashboardAuth(req, url)) {
+      const authSource = getDashboardAuthSource(req);
+      if (!authSource) return sendAuthChallenge(res);
+      if (authSource === "basic" && canPersistDashboardSession(req)) {
+        return sendDashboardSessionRedirect(req, res, url);
+      }
     }
 
     if (url.pathname === "/api/google-ads/config") {
@@ -140,7 +146,17 @@ function resetOauthCache() {
   oauthTokenPromise = null;
 }
 
+function getDashboardAuthSource(req) {
+  if (hasValidDashboardSession(req)) return "cookie";
+  if (hasValidDashboardBasicAuth(req)) return "basic";
+  return "";
+}
+
 function hasValidDashboardAuth(req) {
+  return Boolean(getDashboardAuthSource(req));
+}
+
+function hasValidDashboardBasicAuth(req) {
   const header = req.headers.authorization || "";
   const [scheme, encoded] = header.split(/\s+/, 2);
   if (scheme !== "Basic" || !encoded) return false;
@@ -158,6 +174,71 @@ function hasValidDashboardAuth(req) {
   const password = decoded.slice(separatorIndex + 1);
   const expected = getDashboardAuthConfig();
   return secureTextEqual(username, expected.username) && secureTextEqual(password, expected.password);
+}
+
+function hasValidDashboardSession(req) {
+  const value = getCookie(req, DASHBOARD_SESSION_COOKIE);
+  if (!value) return false;
+  const [version, expiresAtText, signature] = value.split(".", 3);
+  const expiresAt = Number(expiresAtText);
+  if (version !== "v1" || !Number.isFinite(expiresAt) || expiresAt <= Date.now() || !signature) return false;
+  const expectedSignature = signDashboardSession(expiresAt);
+  return secureTextEqual(signature, expectedSignature);
+}
+
+function signDashboardSession(expiresAt) {
+  const auth = getDashboardAuthConfig();
+  return createHmac("sha256", getDashboardSessionSecret())
+    .update(`${auth.username}:${expiresAt}`)
+    .digest("base64url");
+}
+
+function getDashboardSessionSecret() {
+  const auth = getDashboardAuthConfig();
+  return createHash("sha256").update(`google-ads-dashboard:${auth.username}:${auth.password}`).digest();
+}
+
+function getCookie(req, name) {
+  const cookies = String(req.headers.cookie || "").split(/;\s*/);
+  const prefix = `${name}=`;
+  const item = cookies.find((cookie) => cookie.startsWith(prefix));
+  if (!item) return "";
+  return item.slice(prefix.length);
+}
+
+function canPersistDashboardSession(req) {
+  return req.method === "GET" || req.method === "HEAD";
+}
+
+function sendDashboardSessionRedirect(req, res, url) {
+  const location = `${url.pathname || "/"}${url.search || ""}`;
+  res.writeHead(303, {
+    "Set-Cookie": buildDashboardSessionCookie(req),
+    Location: location,
+    "Cache-Control": "no-store",
+  });
+  res.end("ログイン状態を保存しました。");
+}
+
+function buildDashboardSessionCookie(req) {
+  const expiresAt = Date.now() + DASHBOARD_SESSION_MAX_AGE_SECONDS * 1000;
+  const value = `v1.${expiresAt}.${signDashboardSession(expiresAt)}`;
+  const parts = [
+    `${DASHBOARD_SESSION_COOKIE}=${value}`,
+    `Max-Age=${DASHBOARD_SESSION_MAX_AGE_SECONDS}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+  ];
+  if (isSecureRequest(req)) parts.push("Secure");
+  return parts.join("; ");
+}
+
+function isSecureRequest(req) {
+  const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+  if (forwardedProto) return forwardedProto === "https";
+  const host = String(req.headers.host || "");
+  return !host.includes("localhost") && !host.includes("127.0.0.1");
 }
 
 function secureTextEqual(actual, expected) {
